@@ -1,5 +1,7 @@
 # Agent skills
 
+[![Macroframe on skills.sh](https://img.shields.io/badge/skills.sh-macroframe-111111)](https://skills.sh/gitdimone/skills/macroframe)
+
 [**Macroframe**](skills/macroframe/SKILL.md) turns one web or macOS interaction into a short, angled close-up for a landing page or product demo. Start with a local HTML page or reviewed window captures. Get an interactive WebGL2 embed, a standalone HTML file, or a video loop with a poster.
 
 [Install](#install) · [Examples](#examples) · [Agent instructions](skills/macroframe/SKILL.md) · [CLI reference](skills/macroframe/tools/macroframe/README.md#cli-workflow) · [MIT license](LICENSE)
