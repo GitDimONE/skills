@@ -1,0 +1,57 @@
+{
+  "title": "Readiness Check",
+  "version": "r1",
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "lightTheme": "light",
+  "strictFocus": true,
+  "capture": {
+    "source": {
+      "path": "index.html",
+      "sha256": "8b323c3396c51c30c84a4e148719d3d78095d781e25ae322141d81f74067ae3c"
+    },
+    "stage": {
+      "width": 1200,
+      "height": 800
+    },
+    "windowRect": "#app",
+    "setup": [
+      {
+        "op": "wait",
+        "selector": "html[data-ready='true']"
+      }
+    ],
+    "themes": {
+      "dark": {
+        "colorScheme": "dark",
+        "query": { "appearance": "dark" }
+      },
+      "light": {
+        "colorScheme": "light",
+        "query": { "appearance": "light" }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "readiness",
+      "title": "Optical focus locked",
+      "preset": "text-sheen",
+      "capture": {
+        "anchors": {
+          "establish": "#sheen-band"
+        },
+        "heroSharpRects": {
+          "control": "#phrase"
+        }
+      },
+      "framingCenterUV": [
+        0.59,
+        0.3162
+      ],
+      "zoom": 2.1
+    }
+  ]
+}

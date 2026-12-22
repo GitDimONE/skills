@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+.smoke-tmp/
+playwright_chromiumdev_profile-*/
+playwright-artifacts-*/
+.playwright*/

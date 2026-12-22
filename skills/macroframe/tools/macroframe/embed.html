@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--mf-bg, oklab(14% 0 0));
+    }
+    macroframe-glance {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <macroframe-glance id="glance" base="{{base}}" shot="{{defaultShot}}" theme="{{defaultTheme}}"></macroframe-glance>
+  <script id="mf-embed-config" type="application/json">{"base":"{{base}}","defaultShot":"{{defaultShot}}","defaultTheme":"{{defaultTheme}}","allowedShots":{{allowedShots}},"allowedThemes":{{allowedThemes}}}</script>
+  <script type="module" src="{{base}}macroframe-embed.js"></script>
+  <script type="module">
+    const el = document.getElementById('glance');
+    const config = JSON.parse(document.getElementById('mf-embed-config').textContent);
+    const allowedShots = new Set(config.allowedShots);
+    const allowedThemes = new Set(config.allowedThemes);
+    const params = new URLSearchParams(location.search);
+    for (const [key, value] of new URLSearchParams(location.hash.slice(1))) {
+      if (!params.has(key)) params.set(key, value);
+    }
+
+    const shot = params.get('shot');
+    if (shot && allowedShots.has(shot)) el.setAttribute('shot', shot);
+
+    const theme = params.get('theme');
+    if (theme && (theme === 'auto' || allowedThemes.has(theme))) {
+      el.setAttribute('theme', theme);
+    }
+
+    const interactive = params.get('interactive');
+    if (interactive === 'replay') el.setAttribute('interactive', 'replay');
+
+    const autoplay = params.get('autoplay');
+    if (autoplay === 'false') el.setAttribute('autoplay', 'false');
+    else if (autoplay === 'true') el.setAttribute('autoplay', 'true');
+
+    window.addEventListener('message', event => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'macroframe:theme') {
+        if (typeof msg.theme === 'string' && (msg.theme === 'auto' || allowedThemes.has(msg.theme))) {
+          el.setAttribute('theme', msg.theme);
+        }
+      } else if (msg.type === 'macroframe:shot') {
+        if (typeof msg.shot === 'string' && allowedShots.has(msg.shot)) {
+          el.setAttribute('shot', msg.shot);
+        }
+      } else if (msg.type === 'macroframe:replay') {
+        if (typeof el.replay === 'function') el.replay();
+      }
+    });
+  </script>
+</body>
+</html>

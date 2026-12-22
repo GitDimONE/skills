@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en" data-tone="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>{{title}}</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: oklab(17.5% 0 -.002);
+      --type: oklab(97% 0 0);
+      --note: oklab(76% 0 -.004);
+      --rule: oklab(33% 0 -.003);
+      --surface: oklab(24% 0 -.003);
+      --pressed: oklab(32% 0 -.002);
+      --track: oklab(59% 0 -.002);
+      --focus: oklab(90% -.035 -.06);
+      --glass: oklab(10% 0 0);
+      --overlay: oklab(15% 0 0 / .91);
+      --chalk: oklab(98% 0 0);
+    }
+    :root[data-tone="light"] {
+      color-scheme: light;
+      --paper: oklab(97.6% 0 -.001);
+      --type: oklab(18% 0 -.002);
+      --note: oklab(47% 0 -.005);
+      --rule: oklab(86% 0 -.003);
+      --surface: oklab(93% 0 -.003);
+      --pressed: oklab(87% 0 -.003);
+      --track: oklab(56% 0 -.004);
+      --focus: oklab(40% -.04 -.13);
+    }
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--type);
+      font: 430 15px/1.45 system-ui,sans-serif;
+      letter-spacing: -.012em;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    button,select,input { margin: 0; font: inherit; letter-spacing: inherit; color: inherit }
+    button,select {
+      padding: 0 12px;
+      border: 0;
+      border-radius: 7px;
+      background: none;
+      min-height: 36px;
+      font-size: .875rem;
+      font-weight: 510;
+      cursor: pointer;
+    }
+    select { max-inline-size: 100%; background: var(--surface); font-size: 1rem }
+    input { cursor: pointer }
+    :disabled { opacity: .48; cursor: default }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px }
+    button[aria-pressed="true"] { color: var(--type); background: var(--pressed) }
+    button:active:not(:disabled) { transform: scale(.97) }
+    @media (hover:hover) {
+      button:hover:not(:disabled) { color: var(--type); background: var(--pressed) }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      html:not([data-reduced]):not([data-freeze-motion]) button {
+        transition: background-color .14s, transform .15s cubic-bezier(.23,1,.32,1);
+      }
+    }
+    [data-reduced] button:active:not(:disabled),[data-freeze-motion] button:active:not(:disabled) { transform: none }
+    svg { display: block; flex-shrink: 0; width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; fill: none }
+    h1,h2,p,pre { margin: 0 }
+    h1 { font-size: 1.28rem; line-height: 1; font-weight: 620; letter-spacing: -.05em }
+    h2 { font-size: clamp(1.7rem,2.15vw,2.35rem); font-weight: 565; letter-spacing: -.055em; line-height: 1.1; text-wrap: balance }
+    .mono,code,pre { font: 430 .79rem/1.55 ui-monospace,Menlo,monospace; font-variant-numeric: tabular-nums; letter-spacing: -.025em }
+    .quiet { color: var(--note) }
+    .row { display: flex; align-items: center }
+    .split { justify-content: space-between; gap: 12px }
+    .pick { padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface); color: var(--note) }
+    .pick button { padding: 0 13px; min-height: 31px; font-size: .815rem }
+    .shell { margin: auto; width: min(94%, 1710px, max(1080px, 177.78dvh - 60px)); padding: 4px 0 24px }
+    header { gap: 24px; padding: 14px 0; flex-wrap: wrap; border-bottom: 1px solid var(--rule) }
+    .identity { gap: 10px; flex-shrink: 0 }
+    .mark { width: 30px; height: 30px; stroke-width: 3.6 }
+    .tools { gap: 10px; margin-inline-start: auto }
+    .tools button { color: var(--note) }
+    .tools button[aria-pressed="true"] { color: var(--type) }
+    #shot-nav { display: flex; gap: clamp(3px,.5vw,9px); flex-wrap: wrap; margin-inline-start: auto; justify-content: center }
+    #shot-nav button { padding: 0 10px; color: var(--note); min-height: 36px; font-weight: 475 }
+    #shot-nav button[aria-pressed="true"] { color: var(--type); background: var(--surface) }
+    #shot-nav button[aria-pressed="true"], .pick button[aria-pressed="true"], #btn-reduced[aria-pressed="true"] {
+      box-shadow: inset 0 0 0 1px var(--track);
+    }
+    #shot-nav .seg-idx { font: .77rem ui-monospace,Menlo,monospace; margin-inline-end: .62em; color: var(--note) }
+    #shot-select { display: none }
+    main { display: grid; grid-template-columns: minmax(0,1fr) clamp(258px,21vw,330px); gap: clamp(28px,3.1vw,58px); align-items: start; margin-block-start: 32px }
+    .player { min-width: 0 }
+    #cinema-frame {
+      aspect-ratio: 16/9;
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      background: var(--glass);
+      box-shadow: 0 0 0 1px var(--rule);
+    }
+    #gl-stage { display: block; width: 100%; height: 100% }
+    #stage-status, #inspector-legend {
+      position: absolute;
+      inset: auto auto 18px 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 95%;
+      padding: 7px 12px;
+      font-size: .8rem;
+      color: var(--chalk);
+      background: var(--overlay);
+      border-radius: 7px;
+      text-align: center;
+      pointer-events: none;
+    }
+    #stage-status:empty { display: none }
+    #inspector-legend i { display: inline-block; height: 9px; width: 9px; border-radius: 50%; margin-inline: 10px 5px; background: oklab(71% -.05 -.14) }
+    #inspector-legend i:first-child { margin-inline-start: 0; background: oklab(79.5% .018 .072) }
+    #inspector-legend i:last-child { background: oklab(60% -.012 -.044) }
+    .transport { margin-top: 15px; gap: 7px }
+    .icon { display: inline-grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; padding: 0; color: var(--note) }
+    #btn-play { border-radius: 50%; width: 44px; height: 44px; color: var(--paper); background: var(--type) }
+    #btn-play svg { fill: currentColor; stroke: none }
+    #btn-play:focus-visible { outline-offset: 4px }
+    .playhead { flex: 1; margin: 0 10px; display: grid; align-items: center; min-width: 0 }
+    .track { position: relative; height: 36px; display: flex; align-items: center }
+    .track:before,.track:after { content: ""; position: absolute; left: 0; width: 100%; height: 2px; background: var(--track); border-radius: 4px; pointer-events: none }
+    .track:after { width: var(--value,0%); background: var(--type) }
+    input[type="range"] { appearance: none; min-width: 0; width: 100%; height: 100%; position: relative; z-index: 1; background: transparent; border-radius: 5px; margin: 0 }
+    input[type="range"]::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--type) }
+    input[type="range"]::-moz-range-thumb { border: none; width: 12px; height: 12px; border-radius: 50%; background: var(--type) }
+    .playhead .track { height: 44px }
+    .playhead .track:before,.playhead .track:after { height: 3px }
+    .ticks { position: absolute; inset: 0 6px; pointer-events: none }
+    .tick { position: absolute; bottom: 7px; height: 5px; width: 1px; background: var(--track) }
+    .time { white-space: nowrap; color: var(--note); min-width: 9ch; text-align: end; margin-inline-end: 7px }
+    #ro-frame { color: var(--type) }
+    .under { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--rule); flex-wrap: wrap }
+    .chapters { gap: 4px; flex-wrap: wrap }
+    .chapters button { white-space: nowrap; color: var(--note); background: var(--surface); padding: 0 11px; font-size: .815rem }
+    #btn-inspector { color: var(--note); gap: 8px; font-size: .83rem }
+    #btn-inspector[aria-pressed="true"] { color: var(--type) }
+    aside { min-width: 0; padding: 3px 0 0; overflow-wrap: anywhere }
+    .eyebrow { gap: 12px; padding-bottom: 12px; color: var(--note); font-size: .81rem; font-weight: 500 }
+    .eyebrow .mono { font-size: .73rem }
+    #meta-summary { padding-top: 12px; color: var(--note); line-height: 1.48; text-wrap: pretty; max-inline-size: 60ch }
+    .options { margin: 24px 0 19px; padding-bottom: 15px; border-bottom: 1px solid var(--rule) }
+    #btn-reset { padding: 0 7px; color: var(--note); font-size: .82rem }
+    .control { display: block; font-size: .875rem; font-weight: 500; padding-top: 3px }
+    .control .mono { font-size: .8rem; color: var(--note) }
+    .control .track { height: 33px }
+    #lenses { display: grid; gap: 3px }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 21rem;
+      overflow: auto;
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 14px;
+      direction: ltr;
+    }
+    #compare { gap: 8px; margin-top: 22px; flex-wrap: wrap }
+    #compare button { background: var(--surface); flex: 1; min-width: max-content; min-height: 40px }
+    #compare button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--type) }
+    #compare button:hover { background: var(--pressed) }
+    @media (max-width: 1410px),(max-height: 776px) {
+      header { gap: 12px }
+      #shot-nav { gap: 3px }
+      #shot-nav .seg-idx { display: none }
+      main { margin-block-start: 22px }
+    }
+    @media (min-width:971px) and (max-height:780px) {
+      .shell { padding: 0 0 10px }
+      header { padding-block: 9px }
+      main { margin-block-start: 16px }
+      .under { padding-top: 10px; margin-top: 9px }
+      .options { margin-block: 16px 11px; padding-bottom: 11px }
+      #compare { margin-top: 14px }
+      .control .track { height: 28px }
+    }
+    @media (max-width: 1140px) {
+      #shot-nav { gap: 3px }
+      #shot-nav button { font-size: .82rem; padding: 0 7px }
+      .shell { width: 95% }
+      main { gap: 22px }
+    }
+    @media (max-width: 1070px) {
+      #shot-nav { display: none }
+      #shot-select { display: block; width: 100%; min-height: 44px; margin: 14px 0 0 }
+    }
+    @media (max-width: 970px) {
+      .shell { width: min(91%,800px) }
+      main { grid-template-columns: 100%; gap: 24px; margin-block-start: 17px }
+      .eyebrow { padding-bottom: 7px }
+      aside,#meta-summary { padding-top: 6px }
+      #lenses { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 30px }
+      .options { margin: 20px 0 12px }
+      #compare { margin-top: 12px }
+    }
+    @media (max-width: 570px) {
+      .shell { width: 100%; padding: 0 16px 28px }
+      header { row-gap: 9px; padding: 16px 0 10px }
+      .tools { margin-inline-start: 0; width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 6px }
+      .tools>button { padding-inline: 6px; font-size: .8rem }
+      .under { margin-top: 8px; padding-top: 10px; gap: 5px }
+      .transport { gap: 2px; margin-top: 9px }
+      .time { font-size: .73rem; margin: 0; min-width: 3ch }
+      .limit { display: none }
+      .playhead { margin-inline: 6px }
+      .chapters { gap: 3px }
+      .chapters button { padding-inline: 8px }
+      #btn-inspector { padding-inline: 6px }
+      #lenses { grid-template-columns: 1fr }
+      #cinema-frame { border-radius: 6px }
+      #inspector-legend { font-size: .72rem; inset-block-end: 8px }
+      .control .track { height: 44px }
+      .control { padding-top: 10px }
+    }
+    @media (pointer:coarse),(max-width:970px) {
+      button,.pick button,.icon,#compare button { min-height: 44px }
+      .icon { min-width: 44px }
+      .control .track { height: 44px }
+    }
+    @media (forced-colors:active) {
+      button,select { border: 1px solid }
+      button[aria-pressed="true"] { outline: 1px solid }
+      input[type="range"] { appearance: auto }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="row">
+    <div class="row identity">
+      <svg aria-hidden="true" class="mark" viewBox="-31 -31 62 62">
+        <path transform="rotate(-16) skewX(12)" d="M-25 -11V11M-20 -17V17M-15 -21V21M-10 -23V23M-5 -24V24M0 -25V25M5 -24V24M10 -23V23M15 -21V21M20 -17V17M25 -11V11"/>
+      </svg>
+      <h1>{{title}}</h1>
+    </div>
+    <nav id="shot-nav" aria-label="Studies">{{buttons}}</nav>
+    <div class="row tools">
+      <button type="button" id="btn-reduced" aria-pressed="false">Reduce motion</button>
+      <div class="row pick" role="group" aria-label="Player appearance">{{themes}}</div>
+    </div>
+  </header>
+  <select id="shot-select" aria-label="Choose a study"></select>
+  <main>
+    <section class="player" aria-label="Study playback">
+      <div id="cinema-frame">
+        <canvas id="gl-stage" role="img" width="1920" height="1080" aria-label="Loading study"></canvas>
+        <div id="inspector-legend" hidden><i></i>Near <i></i>In focus <i></i>Far</div>
+        <div id="stage-status" role="status">Loading layers…</div>
+      </div>
+      <div class="row transport">
+        <button type="button" class="icon" id="btn-play" aria-label="Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-symbol" d="M6 3L21 12L6 21Z"/></svg>
+        </button>
+        <button type="button" class="icon" id="btn-restart" aria-label="Replay" title="Replay">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v5h5M4.7 10A8 8 0 1 1 6 17.4"/></svg>
+        </button>
+        <div class="playhead">
+          <div class="track">
+            <input type="range" id="scrubber" min="0" max="143" step=".25" value="0" aria-label="Timeline frame">
+            <div class="ticks" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="time mono"><span id="ro-frame">000</span><span class="limit"> / 143</span></div>
+        <button type="button" class="icon" id="btn-loop" aria-label="Loop" aria-pressed="true" title="Loop">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.5 11V8a3 3 0 0 1 3-3H20l-3-3m3 3-3 3M20.5 13v3a3 3 0 0 1-3 3H4l3 3m-3-3 3-3"/></svg>
+        </button>
+      </div>
+      <div class="row split under">
+        <div class="row chapters" role="group" aria-label="Jump to beat">
+          <button type="button" id="timeline-lead" data-beat="18"></button>
+          <button type="button" id="timeline-action" data-beat="56"></button>
+          <button type="button" id="timeline-result" data-beat="96"></button>
+        </div>
+        <button type="button" id="btn-inspector" class="row" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M4 16l16-5M4 12l16-5"/></svg>Focus map
+        </button>
+      </div>
+    </section>
+    <aside aria-label="Study settings">
+      <div class="row eyebrow"><span id="meta-ref"></span><span class="mono" id="count"></span></div>
+      <h2 id="meta-title" aria-live="polite"></h2>
+      <p id="meta-summary"></p>
+      <div class="row split options">
+        <div class="row pick" role="group" aria-label="View">
+          <button type="button" id="btn-lens" aria-pressed="true" aria-controls="lenses">Adjust</button>
+          <button type="button" id="btn-code" aria-pressed="false" aria-controls="spec">Code</button>
+        </div>
+        <button type="button" id="btn-reset" title="Restore the authored lens">Reset</button>
+      </div>
+      <div id="lenses"></div>
+      <pre id="spec" tabindex="0" aria-label="Shot settings" hidden></pre>
+      <div class="row" id="compare">
+        <button type="button" id="btn-straight" title="Remove the camera angle, lift and defocus" aria-pressed="false">Face on</button>
+        <button type="button" id="btn-lesson" aria-pressed="false" title="Show the optical guides. When paused, jump to a demonstration.">Guides</button>
+      </div>
+    </aside>
+  </main>
+</div>
+<script id="asset-map" type="application/json">{{map}}</script>
+<script type="module">
+  const byId = id => document.getElementById(id);
+  const status = byId('stage-status');
+  const reportError = error => {
+    console.error(error);
+    status.textContent = 'Could not open this study. Check the local files and WebGL 2 support. ' + error.message;
+  };
+  const text = (node,value) => { if (node.textContent !== value) node.textContent=value; };
+  const pressed = (node,on) => {
+    if (node.getAttribute('aria-pressed') !== String(on)) node.setAttribute('aria-pressed',String(on));
+  };
+  const write = (input,v) => {
+    if (+input.value !== v) input.value=v;
+    const fraction=100*(+input.value-input.min)/(input.max-input.min);
+    input.parentElement.style.setProperty('--value',fraction+'%');
+  };
+  async function start() {
+    // A hosted asset map can rewrite the keys as well as their values.
+    const assetMap = {};
+    for (const [key,url] of Object.entries(JSON.parse(byId('asset-map').textContent))) {
+      const rel=key.includes('/assets/') ? key.split('/assets/').pop() : key.replace(/^\.\//,'');
+      assetMap[rel]=url;
+    }
+    const engine = await import(assetMap['macroframe-engine.js']);
+    const drawLesson = assetMap['macroframe-lesson.js'] && (await import(assetMap['macroframe-lesson.js'])).drawLesson;
+    const spec = await (await fetch(assetMap['macroframe-contract.json'])).json();
+    const shots = engine.configure(spec);
+    const params=new URLSearchParams(location.search);
+    for(const [key,value] of new URLSearchParams(location.hash.slice(1))) if(!params.has(key)) params.set(key,value);
+    const initialTheme=spec.themes.includes(params.get('theme')) ? params.get('theme') : spec.themes[0];
+    const initialShot=Object.hasOwn(shots,params.get('shot')) ? params.get('shot') : spec.shots[0].id;
+    const at=params.has('at') ? Number(params.get('at')) : NaN;
+    const seek=Number.isFinite(at) && at>=0 && at<=143;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    let frozen=document.documentElement.dataset.freezeMotion==='true';
+    const canvas=byId('gl-stage'), scrub=byId('scrubber'), select=byId('shot-select');
+    const play=byId('btn-play'), loop=byId('btn-loop'), replay=byId('btn-restart');
+    const reduce=byId('btn-reduced'), guides=byId('btn-lesson'), straight=byId('btn-straight');
+    const inspector=byId('btn-inspector'), code=byId('spec'), lenses=byId('lenses');
+    const beats=[...document.querySelectorAll('[data-beat]')];
+    const navigation=[...document.querySelectorAll('[data-shot]')];
+    const themes=[...document.querySelectorAll('[data-theme-btn]')];
+    for (const shot of spec.shots) select.add(new Option(shot.index+'  '+shot.title,shot.id));
+    if (themes.length===1) themes[0].parentElement.hidden=true;
+    if (navigation.length===1) {
+      select.hidden=true;
+      byId('shot-nav').hidden=true;
+      document.querySelector('main').style.marginBlockStart='24px';
+    }
+    const fixed=(v,n=2)=>Number(v.toFixed(n));
+    const pct=v=>Math.round(v*100)+'%';
+    const controls=[
+      ['angle','Angle',0,1,.01,(_,t)=>fixed(t.tiltRxDeg,1)+'°'],
+      ['aperture','Aperture',0,6,.01,v=>v.toFixed(2)],
+      ['zoom','Zoom',.65,4,.01,v=>v.toFixed(2)+'×'],
+      ['focusRowAlign','Row alignment',0,1,.01,pct],
+      ['shine','Shine',0,1,.01,pct],
+      ['elevatedZ','Lift',0,.35,.001,v=>v.toFixed(3)]
+    ].map(([key,name,min,max,step,format])=>{
+      const row=document.createElement('div');
+      row.className='control';
+      const title=document.createElement('div'), label=document.createElement('label'), value=document.createElement('span');
+      title.className='row split';
+      label.textContent=name;
+      value.className='mono';
+      value.setAttribute('aria-hidden','true');
+      title.append(label,value);
+      const track=document.createElement('div'), input=document.createElement('input');
+      track.className='track';
+      input.type='range';
+      label.htmlFor=input.id='lens-'+key;
+      Object.assign(input,{min,max,step});
+      track.append(input);
+      row.append(title,track);
+      lenses.append(row);
+      input.addEventListener('input',()=>{
+        const target=+input.value;
+        stage.pause();
+        const t=stage.getTelemetry(), cfg=shots[t.shotId];
+        if (key==='shine' && !t.reducedMotion && !(t.textSweep.progress>.15 && t.textSweep.progress<.85)) {
+          const [a,b]=cfg.emphasis.beats;
+          stage.setFrame((a+b)/2);
+        }
+        if (key==='elevatedZ' && !t.reducedMotion && engine.springLift(t.frame,cfg.liftBeats)===0) {
+          stage.setFrame(96);
+        }
+        stage.setControls({...t.controls,[key]:target});
+      });
+      return {key,row,input,value,format};
+    });
+
+    function themeChrome(theme){
+      document.documentElement.dataset.tone=theme===spec.lightTheme?'light':'dark';
+      document.documentElement.dataset.theme=theme;
+      for (const b of themes) pressed(b,b.dataset.themeBtn===theme);
+    }
+
+    function describe(id) {
+      const shot=shots[id];
+      select.value=id;
+      for (const b of navigation) pressed(b,b.dataset.shot===id);
+      text(byId('meta-title'),shot.title);
+      text(byId('meta-ref'),shot.preset || shot.move.name);
+      text(byId('count'),shot.index+' / '+String(spec.shots.length).padStart(2,'0'));
+      text(byId('meta-summary'),shot.summary ?? '');
+      canvas.setAttribute('aria-label',[shot.title,shot.summary].filter(Boolean).join('. '));
+      const labels=shot.labels ?? ['Start','Action','Result'];
+      const ticks=document.querySelector('.ticks');
+      ticks.replaceChildren();
+      beats.forEach((button,i)=>{
+        const frame=shot.cues?.[i] ?? [18,56,96][i];
+        button.dataset.beat=frame;
+        button.title='Go to frame '+frame;
+        text(button,labels[i]);
+        const tick=document.createElement('span');
+        tick.className='tick';
+        tick.style.left=100*frame/143+'%';
+        ticks.append(tick);
+      });
+      guides.hidden=!shot.lesson;
+      for (const {key,row,input} of controls) {
+        row.hidden=(key==='shine' && shot.emphasis?.mode!=='text-sweep') ||
+          (key==='elevatedZ' && !shot.surfaceLift);
+        if(key==='zoom'){
+          input.min=Math.max(.5,fixed((shot.zoom??2.48)*.65));
+          input.max=Math.min(5,fixed((shot.zoom??2.48)*1.3));
+        }
+      }
+    }
+
+    function showSpec(t){
+      const s=shots[t.shotId];
+      const camera={tiltRxDeg:fixed(t.tiltRxDeg),tableSpinDeg:fixed(t.tableSpinDeg),camRollDeg:fixed(t.camRollDeg)};
+      const emphasis=t.shine!=null ? {...s.emphasis,strength:t.shine} : s.emphasis;
+      const fragment={camera,zoom:t.zoom,aperture:fixed(t.aperture),focusRowAlign:t.focusRowAlign,
+        ...(s.keyLight!=null && {keyLight:t.keyLight}),
+        ...(s.surfaceLift && {surfaceLift:true,elevatedZ:t.elevatedZ,thickness:s.thickness,recess:s.recess}),
+        ...(s.pointer && {pointer:s.pointer}),emphasis,modal:s.modal,move:s.move,focusTrack:s.focusTrack};
+      text(code,JSON.stringify(fragment,null,2).replace(/\[\s+([-.\d,\s]+?)\s+\]/g,
+        (_,v)=>'['+v.replace(/,\s+/g,', ')+']'));
+    }
+
+    function sync(t) {
+      if (!t.ready) return;
+      document.documentElement.toggleAttribute('data-reduced',t.reducedMotion);
+      for (const b of [play,replay,scrub,loop,...beats]) b.disabled=t.reducedMotion || frozen;
+      guides.disabled=t.reducedMotion || frozen;
+      const name=t.playing?'Pause':'Play';
+      if (play.title!==name) {
+        play.title=name;
+        play.setAttribute('aria-label',name);
+        byId('play-symbol').setAttribute('d',t.playing?'M5 4H10V20H5ZM14 4H19V20H14Z':'M6 3L21 12L6 21Z');
+      }
+      pressed(loop,t.loop);
+      pressed(inspector,t.inspector);
+      pressed(reduce,t.reducedMotion);
+      pressed(straight,t.straight);
+      pressed(guides,t.lesson && !t.straight);
+      byId('inspector-legend').hidden=!t.inspector;
+      text(byId('ro-frame'),String(Math.min(143,Math.round(t.frame))).padStart(3,'0'));
+      write(scrub,Math.min(t.frame,143));
+      scrub.setAttribute('aria-valuetext','Frame '+scrub.value+' of 143');
+      for(const {key,row,input,value,format} of controls){
+        if(row.hidden)continue;
+        input.disabled=key==='shine' && t.reducedMotion;
+        if(key==='zoom'){
+          const base=shots[t.shotId].zoom??2.48;
+          const max=Math.min(5,fixed(base*1.3),t.zoomLimit);
+          if(+input.max!==max){
+            input.min=Math.max(.5,Math.min(fixed(base*.65),fixed(max*.9)));
+            input.max=max;
+            write(input,t.zoom);
+          }
+        }
+        const shown=format(t[key],t);
+        if(value.textContent!==shown || +input.value!==t[key]){
+          text(value,shown);
+          write(input,t[key]);
+          input.setAttribute('aria-valuetext',shown);
+        }
+      }
+      if (!code.hidden) showSpec(t);
+    }
+
+    themeChrome(initialTheme);
+    describe(initialShot);
+    const stage=engine.createMacroframeStage(canvas,{
+      assetMap,drawLesson,shotId:initialShot,theme:initialTheme,
+      autoplay:!motion.matches && !seek && !frozen,
+      reducedMotion:motion.matches,lesson:params.get('lesson')==='1',
+      onFrame:sync,onShotChange:describe
+    });
+    let version=0;
+    async function show(request,frame) {
+      const seq=++version;
+      const loading=setTimeout(()=>{ if (seq===version) text(status,'Loading layers…'); },230);
+      try{
+        await request;
+        if(seq!==version)return;
+        if(frame!=null && !stage.getTelemetry().reducedMotion)stage.setFrame(frame);
+        sync(stage.getTelemetry());
+        text(status,'');
+      } catch(error){
+        if(seq===version)reportError(error);
+      } finally {clearTimeout(loading)}
+    }
+    window.__MACROFRAME__=stage;
+    show(stage.ready,seek?at:null);
+    const freezeObserver=new MutationObserver(()=>{
+      frozen=document.documentElement.dataset.freezeMotion==='true';
+      if(frozen)stage.pause();
+      sync(stage.getTelemetry());
+    });
+    freezeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-freeze-motion']});
+
+    function choose(id) {
+      if(!Object.hasOwn(shots,id))return;
+      const current=stage.getTelemetry();
+      if(current.ready && current.shotId===id)return;
+      describe(id);
+      show(stage.setShot(id),0);
+    }
+    for(const b of navigation)b.addEventListener('click',()=>choose(b.dataset.shot));
+    select.addEventListener('change',()=>choose(select.value));
+    for(const b of themes)b.addEventListener('click',()=>{
+      const theme=b.dataset.themeBtn;
+      themeChrome(theme);
+      show(stage.setTheme(theme));
+    });
+    function command(fn){
+      fn();
+      sync(stage.getTelemetry());
+    }
+    for(const [button,fn] of [
+      [play,()=>stage.getTelemetry().playing ? stage.pause() : stage.play()],
+      [loop,()=>stage.setLoop(!stage.getTelemetry().loop)],
+      [replay,()=>{stage.setFrame(0);stage.play()}],
+      [inspector,()=>stage.setInspector(!stage.getTelemetry().inspector)],
+      [reduce,()=>stage.setReducedMotion(!stage.getTelemetry().reducedMotion)],
+      [straight,()=>stage.setStraight(!stage.getTelemetry().straight)],
+      [guides,()=>{
+        const t=stage.getTelemetry();
+        if(t.straight)stage.setStraight(false);
+        const on=t.straight || !t.lesson;
+        stage.setLesson(on);
+        if(!on || t.playing || t.reducedMotion || frozen)return;
+        const l=shots[t.shotId].lesson;
+        const visible=[l.path,l.band,l.section,...(l.notes??[]).map(n=>n.beats)].filter(Boolean);
+        if(visible.some(([a,b,c,d])=>t.frame>(a+b)/2 && t.frame<(c+d)/2))return;
+        const beats=visible[0] ?? l.angle ?? l.iris ?? l.lockup?.beats;
+        if(beats)stage.setFrame(visible.length ? (beats[1]+beats[2])/2 : (beats[0]+beats[1])/2);
+      }],
+      [byId('btn-reset'),()=>stage.setControls({})],
+    ])button.addEventListener('click',()=>command(fn));
+    for(const b of beats)b.addEventListener('click',()=>{
+      stage.pause();
+      stage.setFrame(+b.dataset.beat);
+    });
+    function view(showCode){
+      pressed(byId('btn-lens'),!showCode);
+      pressed(byId('btn-code'),showCode);
+      lenses.hidden=showCode;
+      code.hidden=!showCode;
+      if(showCode){
+        stage.pause();
+        sync(stage.getTelemetry());
+      }
+    }
+    byId('btn-lens').addEventListener('click',()=>view(false));
+    byId('btn-code').addEventListener('click',()=>view(true));
+    scrub.addEventListener('pointerdown',()=>command(()=>stage.pause()));
+    scrub.addEventListener('input',()=>{stage.pause();stage.setFrame(+scrub.value)});
+    motion.addEventListener('change',event=>stage.setReducedMotion(event.matches));
+    window.addEventListener('keydown',event=>{
+      if (event.ctrlKey||event.altKey||event.metaKey||event.repeat||event.target.matches('select,input,textarea,[contenteditable]'))return;
+      if (event.code==='Space' && !event.target.closest('button')) {event.preventDefault();play.click()}
+      if(event.key.toLowerCase()==='i')inspector.click();
+      if(/^\d$/.test(event.key))navigation[(Number(event.key)||10)-1]?.click();
+    });
+    window.addEventListener('pagehide',event=>{
+      if(!event.persisted){freezeObserver.disconnect();stage.destroy()}
+    });
+  }
+  start().catch(reportError);
+</script>
+</body>
+</html>

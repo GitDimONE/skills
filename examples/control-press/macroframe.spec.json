@@ -1,0 +1,129 @@
+{
+  "title": "Release Pipeline",
+  "version": "r1",
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "lightTheme": "light",
+  "strictFocus": true,
+  "capture": {
+    "source": {
+      "path": "index.html",
+      "sha256": "b6428399e333a63faefad1121e48a0d07ac650de02ef302ec4b35e9774cd25b1"
+    },
+    "stage": {
+      "width": 1200,
+      "height": 800
+    },
+    "windowRect": "#app",
+    "setup": [
+      {
+        "op": "wait",
+        "selector": "html[data-ready='true']"
+      }
+    ],
+    "themes": {
+      "dark": {
+        "colorScheme": "dark",
+        "query": { "appearance": "dark" }
+      },
+      "light": {
+        "colorScheme": "light",
+        "query": { "appearance": "light" }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "deploy",
+      "title": "Deploy release",
+      "preset": "control-commit",
+      "capture": {
+        "anchors": {
+          "establish": "#deploy-card",
+          "target": "#deploy-btn",
+          "response": "#status-pill"
+        },
+        "heroSharpRects": {
+          "control": "#deploy-btn"
+        },
+        "after": [
+          {
+            "op": "click",
+            "selector": "#deploy-btn"
+          },
+          {
+            "op": "wait",
+            "ms": 260
+          }
+        ]
+      },
+      "focusTrack": [
+        [
+          0,
+          "establish"
+        ],
+        [
+          18,
+          "establish"
+        ],
+        [
+          48,
+          "target"
+        ],
+        [
+          64,
+          "target"
+        ],
+        [
+          84,
+          "establish"
+        ],
+        [
+          112,
+          "establish"
+        ],
+        [
+          142,
+          "establish"
+        ]
+      ],
+      "framingCenterUV": [
+        0.8173,
+        0.6078
+      ],
+      "zoom": 2.1,
+      "pointer": {
+        "from": [
+          [
+            -101,
+            -49
+          ],
+          [
+            -70,
+            0
+          ],
+          [
+            -28,
+            -15
+          ]
+        ],
+        "to": [
+          [
+            -18,
+            -25
+          ],
+          [
+            -63,
+            -30
+          ],
+          [
+            -76,
+            -74
+          ]
+        ]
+      }
+    }
+  ]
+}

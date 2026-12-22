@@ -1,0 +1,454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Macroframe",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "version", "themes", "shots"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" },
+    "themes": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "lightTheme": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" },
+    "strictFocus": { "type": "boolean" },
+    "forbidden": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 0 },
+    "capture": { "$ref": "#/$defs/capture" },
+    "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" }, "minItems": 1 }
+  },
+  "$defs": {
+    "beat": { "type": "number", "minimum": 0, "maximum": 143 },
+    "pair": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "uv": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 2, "maxItems": 2 },
+    "modalInterval": {
+      "description": "Increasing start and finish frames.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/beat" },
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true
+    },
+    "envelope": {
+      "description": "Increasing frames for entrance, full strength, release and rest.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/beat" },
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true
+    },
+    "lesson": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "angle": { "$ref": "#/$defs/envelope" },
+        "iris": { "$ref": "#/$defs/envelope" },
+        "band": { "$ref": "#/$defs/envelope" },
+        "path": { "$ref": "#/$defs/envelope" },
+        "section": { "$ref": "#/$defs/envelope" },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "tone": { "enum": ["light", "dark"] },
+        "notes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["metric", "label", "beats"],
+            "properties": {
+              "metric": {
+                "enum": [
+                  "pointer.hotspot", "cursor.uv", "focusTrack", "tiltRxDeg",
+                  "aperture", "elevatedZ", "liftedZ", "modal.scale",
+                  "text-sweep", "zoom", "focusRowAlign", "beacon"
+                ]
+              },
+              "label": { "type": "string", "minLength": 1, "maxLength": 26 },
+              "corner": { "enum": ["nw", "ne", "sw", "se"] },
+              "veil": { "type": "boolean" },
+              "beats": { "$ref": "#/$defs/envelope" }
+            }
+          }
+        },
+        "lockup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "beats"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1, "maxLength": 18 },
+            "beats": { "$ref": "#/$defs/envelope" }
+          }
+        }
+      }
+    },
+    "move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "travel", "beats"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "travel": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        "beats": { "type": "array", "items": { "$ref": "#/$defs/beat" }, "minItems": 4, "maxItems": 4 }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tiltRxDeg": { "type": "number" },
+        "tableSpinDeg": { "type": "number" },
+        "camRollDeg": { "type": "number" }
+      }
+    },
+    "pointerConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trigger": { "const": true },
+        "approach": { "$ref": "#/$defs/modalInterval" },
+        "press": { "$ref": "#/$defs/envelope" },
+        "exit": { "$ref": "#/$defs/modalInterval" },
+        "fadeIn": { "$ref": "#/$defs/modalInterval" },
+        "fadeOut": { "$ref": "#/$defs/modalInterval" },
+        "size": { "type": "number", "minimum": 0.5, "maximum": 4 },
+        "cursor": { "enum": ["auto", "arrow", "hand"] },
+        "insetPx": { "type": "number" },
+        "hotspot": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "from": { "type": "array", "items": { "$ref": "#/$defs/pair" }, "minItems": 3, "maxItems": 3 },
+        "to": { "type": "array", "items": { "$ref": "#/$defs/pair" }, "minItems": 3, "maxItems": 3 }
+      }
+    },
+    "commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beats": { "type": "array", "items": { "$ref": "#/$defs/beat" }, "minItems": 2, "maxItems": 4 },
+        "returnFade": { "type": "number", "exclusiveMinimum": 0, "maximum": 40 },
+        "action": { "type": "string", "minLength": 1 },
+        "index": { "type": "number" }
+      }
+    },
+    "sequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "description": "Action visibility [on,off] or [attack,full,release,off].",
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "beats": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+        "startFrame": { "type": "number" },
+        "rewind": { "$ref": "#/$defs/modalInterval" },
+        "periodMs": { "type": "number" },
+        "constantRate": { "type": "boolean" },
+        "panel": { "type": "boolean" },
+        "followCommit": { "type": "boolean" },
+        "rest": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+        "splitOffsetUV": { "type": "number" }
+      }
+    },
+    "focusCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame", "anchors"],
+      "properties": {
+        "frame": { "$ref": "#/$defs/beat" },
+        "anchors": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+      }
+    },
+    "modal": {
+      "description": "Persistent plate with an opening and two single-frame window actions in order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trigger", "enter", "exit", "scale", "offsetY"],
+      "properties": {
+        "trigger": { "type": "array", "items": { "$ref": "#/$defs/beat" }, "minItems": 4, "maxItems": 4 },
+        "enter": { "$ref": "#/$defs/modalInterval" },
+        "exit": { "$ref": "#/$defs/modalInterval" },
+        "commit": { "enum": ["blend", "cut"] },
+        "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "offsetY": { "type": "number", "description": "Resting displacement in stage points, positive down." }
+      }
+    },
+    "emphasis": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": { "const": "beacon" },
+            "beats": { "type": "array", "items": { "$ref": "#/$defs/beat" }, "minItems": 4, "maxItems": 4 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "beats"],
+          "properties": {
+            "mode": { "const": "text-sweep" },
+            "angle": { "type": "number", "minimum": 115, "maximum": 125 },
+            "width": { "type": "number", "minimum": 0.12, "maximum": 0.85 },
+            "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+            "softness": { "type": "number", "minimum": 0.1, "maximum": 1 },
+            "beats": { "$ref": "#/$defs/envelope" }
+          }
+        }
+      ]
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "anyOf": [
+        { "required": ["move"] },
+        { "required": ["preset"] }
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" },
+        "title": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "preset": { "enum": ["control-commit", "popover-bloom", "surface-lift", "text-sheen", "live-surface"] },
+        "cameraPreset": { "enum": ["hero-left", "hero-right", "shallow-workbench"] },
+        "cameraGroup": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" },
+        "durationSec": { "type": "number", "minimum": 2, "maximum": 15 },
+        "labels": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 3, "maxItems": 3 },
+        "capture": { "$ref": "#/$defs/capture" },
+        "move": { "$ref": "#/$defs/move" },
+        "camera": { "$ref": "#/$defs/camera" },
+        "zoom": { "type": "number", "exclusiveMinimum": 0 },
+        "standoff": { "type": "number" },
+        "framingOffsetUV": { "$ref": "#/$defs/pair" },
+        "framingCenterUV": { "$ref": "#/$defs/uv" },
+        "lesson": { "$ref": "#/$defs/lesson" },
+        "referenceWidth": { "type": "number", "minimum": 320, "maximum": 7680 },
+        "extendEdges": { "type": "boolean" },
+        "keyLight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "reflection": { "type": "boolean" },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 },
+        "recess": { "type": "number", "minimum": 0 },
+        "wallSampleUV": { "$ref": "#/$defs/uv" },
+        "cues": { "type": "array", "items": { "$ref": "#/$defs/beat" }, "minItems": 3, "maxItems": 3, "uniqueItems": true },
+        "focusTrack": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [{ "$ref": "#/$defs/beat" }, { "type": "string", "minLength": 1 }]
+          }
+        },
+        "subject": { "const": "dense-form" },
+        "focusChecks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/focusCheck" } },
+        "pointer": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/pointerConfig" }] },
+        "surfaceLift": { "type": "boolean" },
+        "persistentPlate": { "type": "boolean" },
+        "elevatedZ": { "type": "number" },
+        "rayCompensateLift": { "type": "boolean" },
+        "parentDepthBias": { "type": "number" },
+        "liftBeats": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        "frames": { "type": "array", "items": { "type": "number" }, "minItems": 0 },
+        "canvasModule": { "type": "string", "minLength": 1 },
+        "canvasMotion": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "yaw": { "type": "number" },
+            "pitch": { "type": "number" }
+          }
+        },
+        "sequences": { "type": "object", "additionalProperties": { "$ref": "#/$defs/sequence" } },
+        "commit": { "$ref": "#/$defs/commit" },
+        "activeFrames": { "type": "array", "items": { "$ref": "#/$defs/beat" }, "minItems": 2, "maxItems": 2 },
+        "aperture": { "type": "number", "exclusiveMinimum": 0 },
+        "panelAperture": { "type": "number", "exclusiveMinimum": 0 },
+        "focusKnee": { "type": "number", "exclusiveMinimum": 0 },
+        "maxBlurPx": { "type": "number", "exclusiveMinimum": 0 },
+        "focusRowAlign": { "type": "number", "minimum": 0, "maximum": 1 },
+        "focusStart": { "type": "string", "minLength": 1 },
+        "focusEnd": { "type": "string", "minLength": 1 },
+        "focusStartPlane": { "enum": ["parent", "elevated"] },
+        "displayCornerRadiusPx": { "type": "number", "minimum": 0 },
+        "faceRadiusPx": { "type": "number", "minimum": 0 },
+        "controlRadiusPx": { "type": "number", "minimum": 0 },
+        "modal": { "$ref": "#/$defs/modal" },
+        "emphasis": { "$ref": "#/$defs/emphasis" },
+        "beaconStrengthDark": { "type": "number", "minimum": 0 },
+        "beaconStrengthLight": { "type": "number", "minimum": 0 },
+        "shadowScaleDark": { "type": "number", "minimum": 0 },
+        "shadowScaleLight": { "type": "number", "minimum": 0 },
+        "darkRimTop": { "type": "number", "minimum": 0 },
+        "darkRimLeft": { "type": "number", "minimum": 0 },
+        "lightRimTop": { "type": "number", "minimum": 0 },
+        "lightRimLeft": { "type": "number", "minimum": 0 },
+        "lightRimBottomDark": { "type": "number", "minimum": 0 },
+        "press": { "type": "boolean" }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "enum": ["click", "hover", "press", "fill", "select", "wait", "css", "attribute", "screenshot"] },
+        "selector": { "type": "string", "minLength": 1 },
+        "key": { "type": "string", "minLength": 1 },
+        "ms": { "type": "number", "minimum": 0 },
+        "css": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "state": { "enum": ["visible", "hidden", "attached", "detached"] },
+        "value": {
+          "oneOf": [
+            { "type": ["string", "null"] },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        }
+      }
+    },
+    "locator": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["selector"],
+          "properties": {
+            "selector": { "type": "string", "minLength": 1 },
+            "plane": { "enum": ["parent", "panel", "elevated"] },
+            "radius": { "type": "number" }
+          }
+        }
+      ]
+    },
+    "pinnedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256"],
+      "anyOf": [{ "required": ["env"] }, { "required": ["path"] }],
+      "properties": {
+        "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+        "env": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      }
+    },
+    "foreground": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selector"],
+      "properties": {
+        "selector": { "type": "string", "minLength": 1 },
+        "alpha": { "type": "boolean" },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "bed": {
+      "oneOf": [
+        { "const": false },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color": { "type": "string", "minLength": 1, "description": "Solid OKLab paint for the cleared footprint." },
+            "hide": { "oneOf": [{ "const": false }, { "$ref": "#/$defs/locator" }] },
+            "steps": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+            "restore": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 }
+          }
+        }
+      ]
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "selector", "frames"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" },
+        "selector": { "type": "string", "minLength": 1 },
+        "intervalMs": { "type": "number" },
+        "before": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+        "frames": {
+          "type": "array",
+          "items": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+          "minItems": 1
+        }
+      }
+    },
+    "source": {
+      "oneOf": [
+        { "const": "prebuilt" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["standard", "path", "sha256"],
+          "properties": {
+            "standard": { "const": "native-crops" },
+            "path": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+            "env": { "type": "string", "minLength": 1 },
+            "path": { "type": "string", "minLength": 1 },
+            "replacements": { "type": "object", "additionalProperties": { "type": "string" } },
+            "redactions": { "$ref": "#/$defs/pinnedFile" },
+            "standard": { "type": "string", "not": { "const": "native-crops" }, "minLength": 1 },
+            "assets": { "type": "object", "additionalProperties": { "$ref": "#/$defs/pinnedFile" } }
+          }
+        }
+      ]
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "stage": { "$ref": "#/$defs/stage" },
+        "liveCanvas": { "type": "string", "minLength": 1 },
+        "windowRect": { "$ref": "#/$defs/locator" },
+        "triggerRect": { "$ref": "#/$defs/locator" },
+        "modalRect": { "$ref": "#/$defs/locator" },
+        "panelRect": { "$ref": "#/$defs/locator" },
+        "bedRect": { "$ref": "#/$defs/locator" },
+        "foreground": { "$ref": "#/$defs/foreground" },
+        "bed": { "$ref": "#/$defs/bed" },
+        "setup": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+        "before": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+        "after": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+        "opening": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 0 },
+        "anchors": { "type": "object", "additionalProperties": { "$ref": "#/$defs/locator" } },
+        "heroSharpRects": { "type": "object", "additionalProperties": { "$ref": "#/$defs/locator" } },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/action" }, "minItems": 0 },
+        "themes": { "type": "object", "additionalProperties": { "$ref": "#/$defs/capture" } },
+        "timeoutMs": { "type": "number", "exclusiveMinimum": 0 },
+        "framingCenterUV": { "$ref": "#/$defs/uv" },
+        "query": { "type": "object", "additionalProperties": { "type": "string" } },
+        "colorScheme": { "enum": ["dark", "light", "no-preference"] },
+        "semantics": { "type": "object" }
+      }
+    }
+  }
+}
